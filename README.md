@@ -65,7 +65,7 @@ The recommended marketing budget is:
 | `Project_3_Customer_Segmentation.Rproj` | RStudio project file |
 | `docs/index.html` | GitHub Pages homepage |
 | `docs/project_3_customer_segmentation_final.html` | Rendered HTML report |
-| `docs/project_3_customer_segmentation_final_files/` | Supporting files for the rendered report |
+| `docs/project_3_customer_segmentation_final.qmd_files/` | Supporting files for the rendered report |
 | `README.md` | Project documentation and reproduction instructions |
 
 ## How to Reproduce the Analysis
