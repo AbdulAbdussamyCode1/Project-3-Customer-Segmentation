@@ -1,0 +1,6 @@
+"0",""
+"0","# Examine the first three component loadings"
+"0","pca_loadings <- as.data.frame(pca_model$rotation[, 1:3]) %>%"
+"0","  tibble::rownames_to_column(""variable"")"
+"0",""
+"0","pca_loadings"

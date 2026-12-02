@@ -1,0 +1,5 @@
+"0",""
+"0","# Save PCA scores for later clustering"
+"0","pca_scores <- pca_input %>%"
+"0","  select(household_id, retained) %>%"
+"0","  bind_cols(as.data.frame(pca_model$x[, 1:5]))"

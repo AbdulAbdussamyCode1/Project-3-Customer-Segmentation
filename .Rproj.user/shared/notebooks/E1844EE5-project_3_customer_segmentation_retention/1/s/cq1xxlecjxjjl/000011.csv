@@ -1,0 +1,42 @@
+"0",""
+"0","# Cluster profiles"
+"0","cluster_profiles <- clustered_customers %>%"
+"0","  group_by(cluster) %>%"
+"0","  summarise("
+"0","    customers = n(),"
+"0","    percent_customers = n() / nrow(clustered_customers) * 100,"
+"0","    median_recency = median(recency, na.rm = TRUE),"
+"0","    mean_recency = mean(recency, na.rm = TRUE),"
+"0","    median_frequency = median(frequency, na.rm = TRUE),"
+"0","    mean_frequency = mean(frequency, na.rm = TRUE),"
+"0","    median_monetary = median(monetary, na.rm = TRUE),"
+"0","    mean_monetary = mean(monetary, na.rm = TRUE),"
+"0","    median_avg_basket = median(avg_basket, na.rm = TRUE),"
+"0","    mean_product_diversity = mean(product_diversity, na.rm = TRUE),"
+"0","    mean_coupon_use_rate = mean(coupon_use_rate, na.rm = TRUE),"
+"0","    return_rate = mean(retained, na.rm = TRUE),"
+"0","    mean_PC1 = mean(PC1, na.rm = TRUE),"
+"0","    mean_PC2 = mean(PC2, na.rm = TRUE),"
+"0","    mean_PC3 = mean(PC3, na.rm = TRUE),"
+"0","    .groups = ""drop"""
+"0","  )"
+"0",""
+"0","print(cluster_profiles)"
+"1","[38;5;246m# A tibble: 3 × 16[39m
+"
+"1","  cluster customers percent_customers median_recency mean_recency median_frequency mean_frequency
+"
+"1","  [3m[38;5;246m<fct>[39m[23m       [3m[38;5;246m<int>[39m[23m             [3m[38;5;246m<dbl>[39m[23m          [3m[38;5;246m<dbl>[39m[23m        [3m[38;5;246m<dbl>[39m[23m            [3m[38;5;246m<dbl>[39m[23m          [3m[38;5;246m<dbl>[39m[23m
+"
+"1","[38;5;250m1[39m 1             563              24.2             77         93.5                2           2.62
+"
+"1","[38;5;250m2[39m 2             797              34.2              6         10.6               26          29.2 
+"
+"1","[38;5;250m3[39m 3             968              41.6             19         30.1               10          10.9 
+"
+"1","[38;5;246m# ℹ 9 more variables: median_monetary <dbl>, mean_monetary <dbl>, median_avg_basket <dbl>,[39m
+"
+"1","[38;5;246m#   mean_product_diversity <dbl>, mean_coupon_use_rate <dbl>, return_rate <dbl>, mean_PC1 <dbl>,[39m
+"
+"1","[38;5;246m#   mean_PC2 <dbl>, mean_PC3 <dbl>[39m
+"
