@@ -1,7 +1,7 @@
 ---
 title: "Project 3: Customer Segmentation, Retention Modeling, and Marketing Allocation"
 subtitle: "Using PCA, k-means clustering, and logistic regression to make a $1 million marketing decision"
-author: "Math 167R"
+author: "Abdulwahab Abdussamy"
 format:
   html:
     toc: true
@@ -376,15 +376,52 @@ knitr::kable(
   digits = 3,
   caption = "Business Segment Summary"
 )
+
+segmentation_table <- cluster_profiles %>%
+  left_join(
+    clustered_customers %>% distinct(cluster, segment),
+    by = "cluster"
+  ) %>%
+  transmute(
+    Cluster = as.character(cluster),
+    Segment = segment,
+    Customers = customers,
+    `Percent of customers` = scales::percent(
+      percent_customers / 100,
+      accuracy = 0.1
+    ),
+    `Median recency (days)` = median_recency,
+    `Median frequency` = median_frequency,
+    `Median monetary value` = scales::dollar(median_monetary),
+    `Return rate` = scales::percent(
+      return_rate,
+      accuracy = 0.1
+    ),
+    `PCA interpretation` = case_when(
+      Segment == "High-value loyal" ~
+        "High PC1: active, broad, high-value engagement",
+      Segment == "Middle-value growth" ~
+        "Moderate PC1: engaged but with room to grow",
+      Segment == "Low-value occasional/lapsed" ~
+        "Low PC1: infrequent and low-value engagement"
+    ),
+    `Marketing action` = case_when(
+      Segment == "High-value loyal" ~
+        "Protect with loyalty rewards and relevant offers",
+      Segment == "Middle-value growth" ~
+        "Use targeted promotions and cross-selling",
+      Segment == "Low-value occasional/lapsed" ~
+        "Use low-cost reminders and win-back messages"
+    )
+  )
+
+knitr::kable(
+  segmentation_table,
+  caption = "Required Customer Segmentation Table"
+)
 ```
 
-The clusters become the following actionable segments:
-
-| Segment | Evidence | Customer need | Marketing action |
-|---|---|---|---|
-| High-value loyal | 797 households, median spending of $135, median frequency of 26, broad product diversity, and a 98.5% return rate | Recognition and continued convenience | Loyalty rewards, personalized recommendations, and early access; avoid unnecessary discounts |
-| Middle-value growth | 968 households, median spending of $40.40, median frequency of 10, and an 88.3% return rate | More engagement and broader purchasing | Targeted promotions, cross-selling, and product recommendations |
-| Low-value occasional/lapsed | 563 households, median spending of $7.66, median frequency of 2, and a 63.2% return rate | Low-cost reminders or carefully tested reactivation | Automated reminders and low-cost win-back campaigns |
+The full segmentation table reports the cluster number, business label, customer count, customer percentage, recency, frequency, monetary value, return rate, PCA interpretation, and marketing action required by the project.
 
 The segment labels are different from the mathematical cluster numbers because the labels communicate business meaning and suggest actions. High-value loyal customers are the most valuable segment. Middle-value growth customers have the greatest growth opportunity because they are the largest group and are engaged enough to respond to additional targeted marketing. Low-value occasional/lapsed customers have the greatest churn risk but should receive controlled, low-cost outreach.
 
@@ -542,6 +579,46 @@ ggplot(
     y = "Actual return rate"
   ) +
   theme_minimal()
+
+segment_performance <- test_predictions %>%
+  group_by(segment) %>%
+  group_modify(~ {
+    segment_data <- .x
+    actual_yes <- segment_data$retained == "Yes"
+    actual_no <- segment_data$retained == "No"
+
+    tibble(
+      customers = nrow(segment_data),
+      actual_return_rate = mean(actual_yes),
+      mean_predicted_probability = mean(
+        segment_data$probability_return
+      ),
+      accuracy = mean(
+        segment_data$predicted_return == segment_data$retained
+      ),
+      sensitivity = if (sum(actual_yes) > 0) {
+        sum(
+          segment_data$predicted_return == "Yes" & actual_yes
+        ) / sum(actual_yes)
+      } else {
+        NA_real_
+      },
+      specificity = if (sum(actual_no) > 0) {
+        sum(
+          segment_data$predicted_return == "No" & actual_no
+        ) / sum(actual_no)
+      } else {
+        NA_real_
+      }
+    )
+  }) %>%
+  ungroup()
+
+knitr::kable(
+  segment_performance,
+  digits = 3,
+  caption = "Logistic Regression Performance by Customer Segment"
+)
 ```
 
 The original behavioral logistic regression model achieved an accuracy of 0.842, sensitivity of 0.948, specificity of 0.209, positive predictive value of 0.877, and ROC-AUC of 0.773. The 0.50 cutoff identifies most returning customers, but the low specificity means that many customers predicted to return would not actually return. This is expected in a data set where 85.7% of households returned and should be discussed when interpreting the cutoff.
@@ -551,6 +628,49 @@ The model is more useful for ranking customers by relative return probability th
 ## 6.3 Comparing PCA and segment information
 
 The assignment asks whether PCA scores or clusters improve the model. The following model uses PC1, PC2, PC3, and the segment label as predictors.
+
+The original behavioral variables are correlated because frequent shoppers also tend to spend more, buy more products, and purchase from more categories. The following check identifies strong pairwise correlations among the transformed behavioral predictors.
+
+```{r}
+correlation_input <- model_data %>%
+  transmute(
+    log_recency = log1p(recency),
+    log_frequency = log1p(frequency),
+    log_monetary = log1p(monetary),
+    log_avg_basket = log1p(avg_basket),
+    log_product_diversity = log1p(product_diversity),
+    log_category_count = log1p(category_count),
+    log_department_count = log1p(department_count),
+    log_total_quantity = log1p(total_quantity),
+    avg_quantity_per_transaction,
+    coupon_use_rate
+  )
+
+correlation_pairs <- correlation_input %>%
+  cor(use = "pairwise.complete.obs") %>%
+  as.data.frame() %>%
+  tibble::rownames_to_column("variable_1") %>%
+  pivot_longer(
+    -variable_1,
+    names_to = "variable_2",
+    values_to = "correlation"
+  ) %>%
+  mutate(
+    variable_1 = as.character(variable_1),
+    variable_2 = as.character(variable_2)
+  ) %>%
+  filter(
+    variable_1 < variable_2,
+    abs(correlation) >= 0.70
+  ) %>%
+  arrange(desc(abs(correlation)))
+
+knitr::kable(
+  correlation_pairs,
+  digits = 3,
+  caption = "Strong Correlations Among Behavioral Predictors"
+)
+```
 
 ```{r}
 pca_model_data <- clustered_customers %>%
@@ -754,6 +874,28 @@ Campaign success should be measured using incremental purchase rate, incremental
 ### Assumptions and limitations
 
 This allocation is a strategic starting point rather than a fully optimized profit-maximization model. The analysis does not include customer profit margins, campaign costs, discount costs, communication costs, or estimated incremental lift. The predicted return probability measures likelihood of returning, not the causal effect of marketing. The analysis also uses a transaction sample, and demographic information was unavailable for many households. A future analysis would be improved by adding profit margins, campaign response history, marketing costs, and experimental uplift estimates.
+
+# Answers to the project questions
+
+1. **What does PC1 represent?** PC1 represents overall customer engagement and value. Frequency, monetary value, product diversity, category count, and department count load positively, while recency loads negatively because lower recency means a more recent purchase.
+
+2. **Why was k = 3 selected?** The two-cluster solution had the highest silhouette score, but it was too broad for differentiated marketing. Solutions with four or more clusters created very small groups. Three clusters provided a practical balance of separation, size, interpretability, and actionability.
+
+3. **How are the business segments different from the k-means clusters?** K-means produces mathematical cluster numbers based on distance in PCA space. The business segments interpret those clusters using original spending, frequency, recency, return rate, PCA scores, customer needs, and marketing actions.
+
+4. **Which segment is most valuable and which has the most growth opportunity?** High-value loyal customers are the most valuable because they have the highest median spending and frequency. Middle-value growth customers have the greatest growth opportunity because they are the largest segment and have meaningful room to increase engagement.
+
+5. **Which customers are most likely to return?** High-value loyal customers have the highest predicted return rate at approximately 98.4%. Middle-value growth customers follow at approximately 87.9%, while low-value occasional/lapsed customers have the lowest predicted return rate at approximately 61.8%.
+
+6. **Why might it be a mistake to spend the most money on the highest predicted-return group?** Customers with high predicted return probabilities may already be likely to purchase without marketing. Spending heavily on them may create little incremental lift, especially if discounts are unnecessary.
+
+7. **Why is an equal budget not automatically reasonable?** The segments differ in historical value, customer count, return probability, churn risk, growth opportunity, and cost-effective marketing strategy. Equal spending ignores those differences.
+
+8. **What assumptions are made?** The allocation assumes that high-value relationships should be protected, middle-value customers have room to grow, low-value customers should receive low-cost outreach, and the available evidence is sufficient for an initial strategic allocation. It also assumes that campaign costs and profit margins are not yet available.
+
+9. **What additional information would improve the decision?** Profit margins, campaign costs, discount costs, past campaign responses, channel costs, customer lifetime value, and experimental estimates of incremental response would improve the allocation.
+
+10. **What experiment would determine whether spending caused additional purchases?** Randomly assign customers within each segment to treatment and control groups. Compare purchase rate, revenue, profit, and repeat purchases between the groups. The treatment-control difference estimates the incremental effect of marketing.
 
 # Conclusion
 
