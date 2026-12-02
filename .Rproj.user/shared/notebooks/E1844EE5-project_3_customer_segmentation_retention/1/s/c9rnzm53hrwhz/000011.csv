@@ -1,7 +1,0 @@
-"0",""
-"0","# Plot explained variance"
-"0","factoextra::fviz_eig("
-"0","  pca_model,"
-"0","  addlabels = TRUE,"
-"0","  ylim = c(0, 60)"
-"0",")"
